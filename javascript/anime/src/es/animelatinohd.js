@@ -12,7 +12,7 @@ const mangayomiSources = [
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main/javascript/anime/src/es/animelatinohd.js",
     "apiUrl": "",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
@@ -40,8 +40,20 @@ function absolute(path) {
 }
 function titlePath(url) {
   if (typeof url !== "string") return "";
-  const p = url.indexOf(BASE + "/") === 0 ? url.slice(BASE.length) : url;
+  let p = url.trim();
+  // AnymeX puede guardar una ruta relativa, absoluta o codificada.
+  if (/^(?:https?%3a|%2f|anime%2f)/i.test(p)) {
+    try { p = decodeURIComponent(p); } catch (_) { return ""; }
+  }
+  const host = /^(?:https?:)?\/\/(?:www\.)?animelatinohd\.com(?=\/|$)/i;
+  if (host.test(p)) p = p.replace(host, "");
+  else if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(p)) return "";
+  if (p.indexOf("anime/") === 0) p = "/" + p;
+  p = p.split(/[?#]/)[0].replace(/\/+$/, "").toLowerCase();
   return SLUG.test(p) ? p : "";
+}
+function normalizeTitle(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9áéíóúüñ]+/g, " ").trim();
 }
 function validPage(page) {
   const n = Number(page);
@@ -82,7 +94,7 @@ class DefaultExtension extends MProvider {
       seen[slug] = true;
       const img = card.selectFirst("img");
       const cover = img ? absolute(img.attr("src")) : "";
-      const item = { name: name, link: BASE + slug, imageUrl: cover, url: cover };
+      const item = { name: name, link: BASE + slug, imageUrl: cover, url: BASE + slug };
       this.cache[slug] = item;
       list.push(item);
     }
@@ -98,9 +110,36 @@ class DefaultExtension extends MProvider {
   }
   getFilterList() { return []; }
   getSourcePreferences() { return []; }
+  async resolveTitlePath(input) {
+    // Nunca solicita una URL arbitraria. Una portada antigua solo se acepta
+    // si coincide inequívocamente con una ficha previamente cargada.
+    const url = typeof input === "string" ? input : input && (input.link || input.url || input.name);
+    const direct = titlePath(url);
+    if (direct) return direct;
+    if (typeof url !== "string") return "";
+    const value = url.trim();
+    if (!value) return "";
+    const known = Object.keys(this.cache).filter(key => {
+      const item = this.cache[key];
+      return (item.imageUrl && item.imageUrl === value) ||
+          key.slice(7) === value.toLowerCase() ||
+          normalizeTitle(item.name) === normalizeTitle(value);
+    });
+    if (known.length === 1) return known[0];
+    // Algunas versiones o asignaciones guardan el título/slug en vez del enlace.
+    // Busca únicamente coincidencia exacta de metadatos; no elige una secuela.
+    if (/^[a-z0-9áéíóúüñ][a-z0-9áéíóúüñ ._!()'’:-]{0,159}$/i.test(value) &&
+        !/^[a-z][a-z0-9+.-]*:/i.test(value)) {
+      const query = value.replace(/[-_]+/g, " ");
+      const found = await this.search(query, 1, []);
+      const exact = found.list.filter(item => normalizeTitle(item.name) === normalizeTitle(query));
+      if (exact.length === 1) return titlePath(exact[0].link);
+    }
+    return "";
+  }
   async getDetail(url) {
-    const path = titlePath(url);
-    if (!path) throw new Error("Ruta de anime inválida");
+    const path = await this.resolveTitlePath(url);
+    if (!path) throw new Error("Ficha no reconocida. Pulsa ¿Título incorrecto? y elige el anime del catálogo.");
     const approved = entry(path);
     const cached = this.cache[path];
     const name = approved ? approved.title : cached ? cached.name : path.slice(7).replace(/-/g, " ");

@@ -1,5 +1,5 @@
 # AnimeLatinoHD — catálogo para AnymeX / Mangayomi
-Versión de pruebas 0.1.0 (no estable). Proyecto independiente, no afiliado a AnimeLatinoHD.
+Versión de pruebas 0.1.1 (no estable). Proyecto independiente, no afiliado a AnimeLatinoHD.
 
 ## Instalar versión de pruebas
 En AnymeX, agrega este índice en Extensions → Mangayomi → Add Repository:
@@ -9,6 +9,7 @@ En AnymeX, agrega este índice en Extensions → Mangayomi → Add Repository:
 No requiere GitHub Pages. El reproductor no está habilitado sin autorización.
 
 ## Estado
+- 0.1.1: normalización de rutas, enlace de ficha coherente y recuperación de coincidencia exacta por título.
 - La página real /latinos fue accesible y se inspeccionó el HTML público el 30 de diciembre de 2026.
 - Confirmados enlaces /anime/<slug>, tarjetas con h2, portada img y navegación de página; el buscador enlaza a /directorio?search=..., cuyas tarjetas usan h3.
 - El directorio de búsqueda es general: no garantiza que todos los resultados tengan doblaje latino.
@@ -16,7 +17,7 @@ No requiere GitHub Pages. El reproductor no está habilitado sin autorización.
 - Se muestra el nombre y la portada cuando se han cargado desde el catálogo. La ficha es mínima; no se extraen sinopsis, episodios ni reproductores de la web.
 - El catálogo contiene géneros maduros, por eso la fuente se marca conservadoramente como NSFW.
 - No se encontró evidencia de autorización de distribución de los episodios. La lista authorized.json está vacía por defecto: no habrá episodios reproducibles. Está prohibido añadir enlaces sin contar con autorización verificable para la integración.
-- Ocho pruebas locales con Client y Document simulados. No se probó la instalación en el ejecutable real de AnymeX, las peticiones HTTP del runtime ni la decodificación de vídeo. Esta publicación es preliminar, no una extensión funcional verificada.
+- Once pruebas locales con Client y Document simulados. No se probó la instalación en el ejecutable real de AnymeX, las peticiones HTTP del runtime ni la decodificación de vídeo. Esta publicación es preliminar, no una extensión funcional verificada.
 
 ## Estructura
 - src/provider.js: clase DefaultExtension (MProvider).

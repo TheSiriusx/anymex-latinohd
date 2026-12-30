@@ -38,7 +38,7 @@ test('catálogo latino: tarjetas, portada, duplicados, enlaces inválidos, pagin
  const {ext,calls}=runtime({cards:[card('/anime/serie-original','Serie original'),card('/anime/serie-original','Duplicado'),card('//evil.invalid/anime/otro','No')],next:true});
  const res=native(await ext.getPopular(2));
  assert.equal(res.list.length,1);assert.equal(res.list[0].link,base+'/anime/serie-original');
- assert.equal(res.list[0].imageUrl,base+'/_next/image?mock=1');assert.equal(res.hasNextPage,true);
+ assert.equal(res.list[0].url,res.list[0].link);assert.equal(res.list[0].imageUrl,base+'/_next/image?mock=1');assert.equal(res.hasNextPage,true);
  assert.deepEqual(calls,[base+'/latinos?page=2']);
 });
 test('búsqueda por directorio: codificación, h3, sin siguiente página',async()=>{
@@ -60,7 +60,7 @@ test('sin autorización: no inventa episodios, no resuelve URLs externas ni del 
  assert.equal(detail.name,'Serie original');assert.deepEqual(detail.chapters,[]);
  assert.deepEqual(native(await ext.getVideoList(base+'/anime/serie-original#authorized-0')),[]);
  assert.deepEqual(native(await ext.getVideoList('https://example.invalid/direct.mp4')),[]);
- await assert.rejects(ext.getDetail('https://evil.invalid/anime/serie-original'),/inválida/);
+ await assert.rejects(ext.getDetail('https://evil.invalid/anime/serie-original'),/Ficha no reconocida/);
 });
 test('manifiesto ficticio: entrega únicamente URL exacta aprobada, con contrato de vídeo',async()=>{
  const {ext,calls}=runtime({approved:entries});
@@ -77,4 +77,37 @@ test('validación impide publicar manifiesto sin autorización',()=>{
   fs.writeFileSync(file,JSON.stringify([{...entries[0],authorization:''}]));
   assert.throws(()=>execFileSync(process.execPath,['scripts/build.mjs'],{cwd:root,stdio:'pipe'}));
  } finally { fs.writeFileSync(file,original); }
+});
+test('rutas de ficha de distintas versiones del runtime',async()=>{
+ const {ext}=runtime({cards:[card('/anime/serie-original','Serie original')]});
+ await ext.getPopular(1);
+ for(const value of [
+  'https://animelatinohd.com/anime/serie-original/',
+  'http://www.animelatinohd.com/anime/serie-original?test=1',
+  '/anime/serie-original#metadata',
+  'anime/serie-original',
+  'https%3A%2F%2Fwww.animelatinohd.com%2Fanime%2Fserie-original',
+  {link:base+'/anime/serie-original'},
+  'serie-original',
+  'Serie original',
+  base+'/_next/image?mock=1'
+ ]){
+  const d=native(await ext.getDetail(value));
+  assert.equal(d.link,base+'/anime/serie-original');
+  assert.deepEqual(d.chapters,[]);
+ }
+});
+test('recuperación por título exacto sin caché; no selecciona secuelas',async()=>{
+ const {ext,calls}=runtime({cards:[card('/anime/serie-original-2','Serie original 2','h3'),card('/anime/serie-original','Serie original','h3')]});
+ const detail=native(await ext.getDetail('Serie original'));
+ assert.equal(detail.link,base+'/anime/serie-original');
+ assert.deepEqual(calls,[base+'/directorio?search=Serie%20original&page=1']);
+ assert.deepEqual(detail.chapters,[]);
+});
+test('no acepta otra procedencia ni ruta arbitraria',async()=>{
+ const {ext,calls}=runtime();
+ for(const v of ['https://animelatinohd.com.evil.invalid/anime/serie-original','//evil.invalid/anime/serie-original','/anime/../serie-original','https://evil.invalid/image.jpg','javascript:alert(1)']){
+  await assert.rejects(ext.getDetail(v),/Ficha no reconocida/);
+ }
+ assert.deepEqual(calls,[]);
 });

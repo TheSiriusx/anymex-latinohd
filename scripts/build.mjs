@@ -28,7 +28,7 @@ const metadata = {
   iconUrl: origin + '/images/catalogo.png',
   dateFormat: '', dateFormatLocale: '', isNsfw: true, hasCloudflare: false,
   sourceCodeUrl: origin + '/javascript/' + pkgPath, apiUrl: '',
-  version: '0.1.0', isManga: false, itemType: 1, isFullData: false,
+  version: '0.1.1', isManga: false, itemType: 1, isFullData: false,
   appMinVerReq: '0.5.0', additionalParams: '', sourceCodeLanguage: 1,
   notes: 'Metadatos públicos; episodios solo con autorización documentada. Búsqueda del directorio general.'
 };
