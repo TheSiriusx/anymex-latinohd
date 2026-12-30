@@ -12,7 +12,7 @@ const mangayomiSources = [
     "hasCloudflare": false,
     "sourceCodeUrl": "https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main/javascript/anime/src/es/animelatinohd.js",
     "apiUrl": "",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "isManga": false,
     "itemType": 1,
     "isFullData": false,
@@ -88,8 +88,8 @@ class DefaultExtension extends MProvider {
     const seen = {};
     for (const card of cards) {
       const slug = titlePath(card.attr("href"));
-      const heading = card.selectFirst("h2") || card.selectFirst("h3");
-      const name = textOf(heading);
+      // El puente devuelve un Element vacío, no null, si no hay coincidencia.
+      const name = textOf(card.selectFirst("h2")) || textOf(card.selectFirst("h3"));
       if (!slug || !name || seen[slug]) continue;
       seen[slug] = true;
       const img = card.selectFirst("img");
@@ -98,7 +98,8 @@ class DefaultExtension extends MProvider {
       this.cache[slug] = item;
       list.push(item);
     }
-    return { list: list, hasNextPage: list.length > 0 && !!doc.selectFirst(NEXT_SELECTOR) };
+    const next = doc.selectFirst(NEXT_SELECTOR);
+    return { list: list, hasNextPage: list.length > 0 && !!(next && next.attr("href")) };
   }
   async getPopular(page) { return this.list("/latinos", page); }
   // La página /latinos es la única sección de novedades verificada.
@@ -106,7 +107,10 @@ class DefaultExtension extends MProvider {
   async search(query, page, filters) {
     const q = String(query || "").trim();
     if (!q) return this.getPopular(page);
-    return this.list("/directorio?search=" + encodeURIComponent(q), page);
+    const result = await this.list("/directorio?search=" + encodeURIComponent(q), page);
+    const key = normalizeTitle(q);
+    result.list.sort((a, b) => Number(normalizeTitle(b.name) === key) - Number(normalizeTitle(a.name) === key));
+    return result;
   }
   getFilterList() { return []; }
   getSourcePreferences() { return []; }
@@ -118,7 +122,7 @@ class DefaultExtension extends MProvider {
     if (direct) return direct;
     if (typeof url !== "string") return "";
     const value = url.trim();
-    if (!value) return "";
+    if (!value || /^\d+$/.test(value)) return "";
     const known = Object.keys(this.cache).filter(key => {
       const item = this.cache[key];
       return (item.imageUrl && item.imageUrl === value) ||

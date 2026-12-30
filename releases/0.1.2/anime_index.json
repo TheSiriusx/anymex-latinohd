@@ -1,0 +1,24 @@
+[
+  {
+    "name": "AnimeLatinoHD (catálogo)",
+    "id": 1736025641,
+    "baseUrl": "https://www.animelatinohd.com",
+    "lang": "es",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main/releases/0.1.2/images/catalogo.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": true,
+    "hasCloudflare": false,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main/releases/0.1.2/javascript/anime/src/es/animelatinohd.js",
+    "apiUrl": "",
+    "version": "0.1.2",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Metadatos públicos; episodios solo con autorización documentada. Búsqueda del directorio general."
+  }
+]

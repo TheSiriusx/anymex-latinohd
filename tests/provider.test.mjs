@@ -11,15 +11,17 @@ const base = 'https://www.animelatinohd.com';
 const entries = [
  {path:'/anime/serie-original', title:'Serie original', authorization:'Obra de prueba ficticia', episodes:[{name:'Episodio 1',url:'https://example.invalid/test.mp4'}]}
 ];
+// Simula el elemento no nulo que el puente real devuelve aun sin coincidencia.
+const missing = () => ({text:'',attr:()=>'',localName:''});
 function card(path, name, tag='h2', pic='/_next/image?mock=1') {
- return { attr:k=>k==='href'?path:null, selectFirst:k=>k===tag?{text:name}:k==='img'?{attr:()=>pic}:null };
+ return { attr:k=>k==='href'?path:null, selectFirst:k=>k===tag?{text:name}:k==='img'?{attr:()=>pic}:missing() };
 }
 function runtime({cards=[],next=false,statusCode=200,approved=null}={}) {
  const calls=[];
  class Client { async get(url) {calls.push(url);return {body:'fixture',statusCode}} }
  class Document {
    select(sel) { assert.equal(sel,'#contenido a[href^="/anime/"]');return cards; }
-   selectFirst(sel) {assert.equal(sel,'nav[aria-label="Paginación"] a[aria-label="Página siguiente"]');return next?{}:null;}
+   selectFirst(sel) {assert.equal(sel,'nav[aria-label="Paginación"] a[aria-label="Página siguiente"]');return next?{attr:k=>k==='href'?'/latinos?page=2':''}:missing();}
  }
  const code=approved===null?source:template.replace('__AUTHORIZED_MANIFEST__',JSON.stringify(approved));
  const ctx=vm.createContext({Client,Document,MProvider:class{}});
@@ -109,5 +111,19 @@ test('no acepta otra procedencia ni ruta arbitraria',async()=>{
  for(const v of ['https://animelatinohd.com.evil.invalid/anime/serie-original','//evil.invalid/anime/serie-original','/anime/../serie-original','https://evil.invalid/image.jpg','javascript:alert(1)']){
   await assert.rejects(ext.getDetail(v),/Ficha no reconocida/);
  }
+ assert.deepEqual(calls,[]);
+});
+test('regresión de puente real: h2 ausente devuelve objeto vacío; buscar título exacto antes de derivados',async()=>{
+ const {ext}=runtime({cards:[card('/anime/serie-original-pelicula','Serie original película','h3'),card('/anime/serie-original','Serie original','h3')]});
+ const results=native(await ext.search('Serie original',1,[]));
+ assert.equal(results.list[0].name,'Serie original');
+ assert.equal(results.list[0].link,base+'/anime/serie-original');
+ assert.equal(results.hasNextPage,false);
+ const detail=native(await ext.getDetail(results.list[0].link));
+ assert.equal(detail.name,'Serie original');assert.deepEqual(detail.chapters,[]);
+});
+test('ID numérico genérico del mapeador no es una ficha y no se busca en servidor',async()=>{
+ const {ext,calls}=runtime();
+ await assert.rejects(ext.getDetail('0'),/Ficha no reconocida/);
  assert.deepEqual(calls,[]);
 });

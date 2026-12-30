@@ -1,23 +1,25 @@
 
-> anymex-latinohd-catalogo@0.1.1 test
+> anymex-latinohd-catalogo@0.1.2 test
 > node --test tests/*.test.mjs
 
-✔ índice y fuente coinciden; identificador de fuente anime JS (6.399112ms)
-✔ catálogo latino: tarjetas, portada, duplicados, enlaces inválidos, paginación (3.069472ms)
-✔ búsqueda por directorio: codificación, h3, sin siguiente página (1.729796ms)
-✔ novedades usan catálogo latino (1.310256ms)
-✔ manejo de HTTP 403 y páginas inválidas (2.652791ms)
-✔ sin autorización: no inventa episodios, no resuelve URLs externas ni del sitio (2.536575ms)
-✔ manifiesto ficticio: entrega únicamente URL exacta aprobada, con contrato de vídeo (2.573959ms)
-✔ validación impide publicar manifiesto sin autorización (632.168343ms)
-✔ rutas de ficha de distintas versiones del runtime (3.768589ms)
-✔ recuperación por título exacto sin caché; no selecciona secuelas (1.84404ms)
-✔ no acepta otra procedencia ni ruta arbitraria (1.148609ms)
-ℹ tests 11
+✔ índice y fuente coinciden; identificador de fuente anime JS (9.146561ms)
+✔ catálogo latino: tarjetas, portada, duplicados, enlaces inválidos, paginación (4.866944ms)
+✔ búsqueda por directorio: codificación, h3, sin siguiente página (3.625343ms)
+✔ novedades usan catálogo latino (3.066694ms)
+✔ manejo de HTTP 403 y páginas inválidas (3.495206ms)
+✔ sin autorización: no inventa episodios, no resuelve URLs externas ni del sitio (4.182044ms)
+✔ manifiesto ficticio: entrega únicamente URL exacta aprobada, con contrato de vídeo (6.066886ms)
+✔ validación impide publicar manifiesto sin autorización (213.661147ms)
+✔ rutas de ficha de distintas versiones del runtime (5.823885ms)
+✔ recuperación por título exacto sin caché; no selecciona secuelas (2.581289ms)
+✔ no acepta otra procedencia ni ruta arbitraria (2.960249ms)
+✔ regresión de puente real: h2 ausente devuelve objeto vacío; buscar título exacto antes de derivados (4.579071ms)
+✔ ID numérico genérico del mapeador no es una ficha y no se busca en servidor (2.104158ms)
+ℹ tests 13
 ℹ suites 0
-ℹ pass 11
+ℹ pass 13
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 874.965575
+ℹ duration_ms 579.188268
