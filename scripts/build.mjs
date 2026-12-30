@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const origin = (process.argv[2] || 'https://example.invalid/anymex-latinohd').replace(/\/$/, '');
+const origin = (process.argv[2] || 'https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main').replace(/\/$/, '');
 if (!/^https:\/\/[a-zA-Z0-9.-]+(?:\/[a-zA-Z0-9._/-]+)?$/.test(origin)) throw Error('URL HTTPS de repositorio inválida');
 const approved = JSON.parse(fs.readFileSync(path.join(root, 'authorized.json'), 'utf8'));
 if (!Array.isArray(approved)) throw Error('El manifiesto debe ser un array');
@@ -28,9 +28,9 @@ const metadata = {
   iconUrl: origin + '/images/catalogo.png',
   dateFormat: '', dateFormatLocale: '', isNsfw: true, hasCloudflare: false,
   sourceCodeUrl: origin + '/javascript/' + pkgPath, apiUrl: '',
-  version: '0.1.2', isManga: false, itemType: 1, isFullData: false,
+  version: '0.2.0', isManga: false, itemType: 1, isFullData: false,
   appMinVerReq: '0.5.0', additionalParams: '', sourceCodeLanguage: 1,
-  notes: 'Metadatos públicos; episodios solo con autorización documentada. Búsqueda del directorio general.'
+  notes: 'Listado de episodios. Audio según disponibilidad. Fuentes web sin reproducción nativa.'
 };
 const source = fs.readFileSync(path.join(root, 'src/provider.js'), 'utf8');
 const out = path.join(root, 'javascript', pkgPath);

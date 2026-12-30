@@ -1,25 +1,25 @@
-
-> anymex-latinohd-catalogo@0.1.2 test
-> node --test tests/*.test.mjs
-
-✔ índice y fuente coinciden; identificador de fuente anime JS (9.146561ms)
-✔ catálogo latino: tarjetas, portada, duplicados, enlaces inválidos, paginación (4.866944ms)
-✔ búsqueda por directorio: codificación, h3, sin siguiente página (3.625343ms)
-✔ novedades usan catálogo latino (3.066694ms)
-✔ manejo de HTTP 403 y páginas inválidas (3.495206ms)
-✔ sin autorización: no inventa episodios, no resuelve URLs externas ni del sitio (4.182044ms)
-✔ manifiesto ficticio: entrega únicamente URL exacta aprobada, con contrato de vídeo (6.066886ms)
-✔ validación impide publicar manifiesto sin autorización (213.661147ms)
-✔ rutas de ficha de distintas versiones del runtime (5.823885ms)
-✔ recuperación por título exacto sin caché; no selecciona secuelas (2.581289ms)
-✔ no acepta otra procedencia ni ruta arbitraria (2.960249ms)
-✔ regresión de puente real: h2 ausente devuelve objeto vacío; buscar título exacto antes de derivados (4.579071ms)
-✔ ID numérico genérico del mapeador no es una ficha y no se busca en servidor (2.104158ms)
-ℹ tests 13
+✔ índice y fuente coinciden; identificador de fuente anime JS (7.839907ms)
+✔ catálogo latino: tarjetas, portada, duplicados, enlaces inválidos, paginación (4.081916ms)
+✔ búsqueda por directorio: codificación, h3, sin siguiente página (2.649311ms)
+✔ novedades usan catálogo latino (3.44444ms)
+✔ manejo de HTTP 403 y páginas inválidas (2.451532ms)
+✔ sin autorización: no inventa episodios, no resuelve URLs externas ni del sitio (5.640221ms)
+✔ manifiesto ficticio: entrega únicamente URL exacta aprobada, con contrato de vídeo (4.986231ms)
+✔ validación impide publicar manifiesto sin autorización (212.563602ms)
+✔ rutas de ficha de distintas versiones del runtime (3.541628ms)
+✔ recuperación por título exacto sin caché; no selecciona secuelas (6.872734ms)
+✔ no acepta otra procedencia ni ruta arbitraria (3.633428ms)
+✔ regresión de puente real: h2 ausente devuelve objeto vacío; buscar título exacto antes de derivados (3.051993ms)
+✔ ID numérico genérico del mapeador no es una ficha y no se busca en servidor (2.160551ms)
+✔ lista completa, episodios especiales, orden numérico y exclusión de relacionados (2.382001ms)
+✔ película, enlace duplicado y datos públicos (4.430766ms)
+✔ reproductor web sin URL directa no se anuncia como vídeo (3.213492ms)
+✔ vídeo HTML directo de la página, con preferencia por audio latino explícito (4.337038ms)
+ℹ tests 17
 ℹ suites 0
-ℹ pass 13
+ℹ pass 17
 ℹ fail 0
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 579.188268
+ℹ duration_ms 508.239005

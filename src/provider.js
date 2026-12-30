@@ -1,5 +1,3 @@
-// Adaptador de metadatos públicos. No extrae reproductores de AnimeLatinoHD.
-// El catálogo de reproducción solo incluye entradas revisadas por el mantenedor.
 const BASE = "https://www.animelatinohd.com";
 const AUTHORIZED = __AUTHORIZED_MANIFEST__;
 const CARD_SELECTOR = '#contenido a[href^="/anime/"]';
@@ -40,19 +38,62 @@ function entry(path) {
 }
 function episodeKey(path, index) { return BASE + path + "#authorized-" + index; }
 
+// Leer datos publicados por la ficha sin ejecutar scripts de la página.
+function catalogDetail(html, path) {
+  const slug = path.slice(7);
+  const numbers = new Set();
+  let info = {};
+  const tags = /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi;
+  let m;
+  while ((m = tags.exec(html))) {
+    try {
+      const candidate = JSON.parse(m[1]);
+      if (/^(TVSeries|Movie|TVSeason|CreativeWork)$/.test(candidate["@type"]) &&
+          (!candidate.url || titlePath(candidate.url) === path)) info = candidate;
+    } catch (_) {}
+  }
+  const add = n => {
+    if (/^\d{1,6}(?:\.\d{1,3})?$/.test(String(n))) numbers.add(Number(n));
+  };
+  const links = /href=["'](?:https:\/\/www\.animelatinohd\.com)?\/ver\/([a-z0-9-]+)\/(\d+(?:\.\d+)?)\/?["']/gi;
+  while ((m = links.exec(html))) if (m[1] === slug) add(m[2]);
+  // El HTML visible solo contiene una página de resultados en series largas.
+  const data = html.split('\\"').join('"');
+  const rows = /"episodes"\s*:\s*(\[[^\]]*\])/g;
+  while ((m = rows.exec(data))) {
+    try {
+      const items = JSON.parse(m[1]);
+      if (!Array.isArray(items)) continue;
+      const prefix = data.slice(Math.max(0,m.index-8000),m.index);
+      const owners = prefix.match(/"slug"\s*:\s*"[a-z0-9-]+"/g);
+      if (owners && owners[owners.length-1].split('"')[3] !== slug) continue;
+      if (!owners && !numbers.size && titlePath(info.url) !== path) continue;
+      items.forEach(item => { if (item && item.id != null) add(item.number); });
+      break;
+    } catch (_) {}
+  }
+  return {info:info, episodes:Array.from(numbers).sort((a,b)=>b-a).map(n=>({
+    name:"Episodio " + n, url:BASE + "/ver/" + slug + "/" + n,
+    scanlator:"Catálogo web · audio por confirmar"
+  }))};
+}
+
 class DefaultExtension extends MProvider {
   constructor() {
     super();
     this.client = new Client();
     this.cache = {};
   }
-  async document(url) {
+  async html(url) {
     const response = await this.client.get(url);
     if (!response || typeof response.body !== "string" ||
         (response.statusCode != null && (response.statusCode < 200 || response.statusCode >= 300))) {
       throw new Error("No se pudo consultar el catálogo público");
     }
-    return new Document(response.body);
+    return response.body;
+  }
+  async document(url) {
+    return new Document(await this.html(url));
   }
   async list(path, page) {
     const join = path.indexOf("?") === -1 ? "?" : "&";
@@ -120,16 +161,38 @@ class DefaultExtension extends MProvider {
     if (!path) throw new Error("Ficha no reconocida. Pulsa ¿Título incorrecto? y elige el anime del catálogo.");
     const approved = entry(path);
     const cached = this.cache[path];
-    const name = approved ? approved.title : cached ? cached.name : path.slice(7).replace(/-/g, " ");
+    const detail = approved ? {info:{}} : catalogDetail(await this.html(BASE + path),path);
+    const info = detail.info;
+    const name = approved ? approved.title : info.name || (cached ? cached.name : path.slice(7).replace(/-/g, " "));
     const episodes = approved ? approved.episodes.map(function (ep, i) {
       return { name: ep.name, url: episodeKey(path, i), scanlator: "Español latino", dateUpload: null };
-    }).reverse() : [];
+    }).reverse() : detail.episodes;
     return { name: name, title: name, description: approved ? approved.description || "" :
-      "Ficha de catálogo. No hay episodios con autorización verificada en esta extensión.",
-      imageUrl: cached ? cached.imageUrl : "", link: BASE + path, genre: [], status: 5, author: "", episodes: episodes, chapters: episodes };
+      (info.description || "Ficha de catálogo."),
+      imageUrl: cached ? cached.imageUrl : (typeof info.image === "string" && info.image.startsWith("https://image.tmdb.org/") ? info.image : ""), link: BASE + path, genre: Array.isArray(info.genre) ? info.genre.filter(x => typeof x === "string") : [], status: 5, author: "", episodes: episodes, chapters: episodes };
   }
   async getVideoList(url) {
     if (typeof url !== "string") return [];
+    if (/^https:\/\/www\.animelatinohd\.com\/ver\/[a-z0-9-]+\/\d+(?:\.\d+)?$/.test(url)) {
+      const html = await this.html(url);
+      // Solo elementos multimedia que el sitio entrega directamente.
+      const doc = new Document(html);
+      const videos = [];
+      const seen = new Set();
+      for (const tag of doc.select("main video[src], main video source[src]") || []) {
+        const raw = tag.attr("src") || "";
+        const src = raw.startsWith("/") ? absolute(raw) : raw;
+        if (!/^https:\/\/www\.animelatinohd\.com\/[^\s?#]+\.(?:mp4|webm|m3u8)$/i.test(src) || seen.has(src)) continue;
+        seen.add(src);
+        const lang = tag.attr("srclang") || tag.attr("lang") || "";
+        const label = /^es-(?:419|mx)$/i.test(lang) ? "Latino" : lang || "Audio sin identificar";
+        videos.push({url:src,originalUrl:src,quality:label,headers:{},subtitles:[]});
+      }
+      if (videos.length) return videos.sort((a,b)=>Number(b.quality==="Latino")-Number(a.quality==="Latino"));
+      const latino = /alt=["']Latino["']/i.test(html);
+      const message = latino ? "La web ofrece una opción de audio latino." : "Audio latino sin confirmar.";
+      throw new Error(message + " Reproductor web del episodio: " + url);
+    }
     const match = /^(https:\/\/www\.animelatinohd\.com\/anime\/[a-z0-9-]+)#authorized-(0|[1-9]\d*)$/.exec(url);
     if (!match) return [];
     const approved = entry(titlePath(match[1]));

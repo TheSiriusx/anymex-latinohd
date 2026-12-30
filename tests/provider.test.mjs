@@ -16,11 +16,11 @@ const missing = () => ({text:'',attr:()=>'',localName:''});
 function card(path, name, tag='h2', pic='/_next/image?mock=1') {
  return { attr:k=>k==='href'?path:null, selectFirst:k=>k===tag?{text:name}:k==='img'?{attr:()=>pic}:missing() };
 }
-function runtime({cards=[],next=false,statusCode=200,approved=null}={}) {
+function runtime({cards=[],next=false,statusCode=200,approved=null,media=[],body='fixture'}={}) {
  const calls=[];
- class Client { async get(url) {calls.push(url);return {body:'fixture',statusCode}} }
+ class Client { async get(url) {calls.push(url);return {body,statusCode}} }
  class Document {
-   select(sel) { assert.equal(sel,'#contenido a[href^="/anime/"]');return cards; }
+   select(sel) { if(sel==="main video[src], main video source[src]") return media; assert.equal(sel,'#contenido a[href^="/anime/"]');return cards; }
    selectFirst(sel) {assert.equal(sel,'nav[aria-label="Paginación"] a[aria-label="Página siguiente"]');return next?{attr:k=>k==='href'?'/latinos?page=2':''}:missing();}
  }
  const code=approved===null?source:template.replace('__AUTHORIZED_MANIFEST__',JSON.stringify(approved));
@@ -103,7 +103,7 @@ test('recuperación por título exacto sin caché; no selecciona secuelas',async
  const {ext,calls}=runtime({cards:[card('/anime/serie-original-2','Serie original 2','h3'),card('/anime/serie-original','Serie original','h3')]});
  const detail=native(await ext.getDetail('Serie original'));
  assert.equal(detail.link,base+'/anime/serie-original');
- assert.deepEqual(calls,[base+'/directorio?search=Serie%20original&page=1']);
+ assert.deepEqual(calls,[base+'/directorio?search=Serie%20original&page=1',base+'/anime/serie-original']);
  assert.deepEqual(detail.chapters,[]);
 });
 test('no acepta otra procedencia ni ruta arbitraria',async()=>{
@@ -126,4 +126,24 @@ test('ID numérico genérico del mapeador no es una ficha y no se busca en servi
  const {ext,calls}=runtime();
  await assert.rejects(ext.getDetail('0'),/Ficha no reconocida/);
  assert.deepEqual(calls,[]);
+});
+test('lista completa, episodios especiales, orden numérico y exclusión de relacionados', async()=>{
+ const body='<a href="/ver/demo/2"></a><a href="/ver/otra/9"></a>'+JSON.stringify(JSON.stringify({slug:'demo',episodes:[1,2,2.5,10,2].map(n=>({number:n,id:n}))}));
+ const {ext}=runtime({body});
+ const d=await ext.getDetail('/anime/demo');
+ assert.deepEqual(native(d.chapters.map(x=>x.name)),['Episodio 10','Episodio 2.5','Episodio 2','Episodio 1']);
+});
+test('película, enlace duplicado y datos públicos',async()=>{
+ const {ext}=runtime({body:'<script type="application/ld+json">{"@type":"Movie","name":"Prueba"}</script>'+ '<a href="/ver/demo/1">Inicio</a>'.repeat(2)});
+ const d=await ext.getDetail('/anime/demo');assert.equal(d.name,'Prueba');assert.equal(d.chapters.length,1);
+});
+test('reproductor web sin URL directa no se anuncia como vídeo',async()=>{
+ const {ext}=runtime({body:'<img alt="Latino"><iframe></iframe>'});
+ await assert.rejects(ext.getVideoList(base+'/ver/demo/1'),/audio latino/);
+});
+test('vídeo HTML directo de la página, con preferencia por audio latino explícito',async()=>{
+ const media=[['/demo.mp4','ja'],['/prueba.webm','es-419'],['https://example.invalid/ads.mp4','es-MX']].map(([src,lang])=>({attr:k=>({src,lang})[k]}));
+ const {ext}=runtime({media});
+ const result=await ext.getVideoList(base+'/ver/demo/1');
+ assert.equal(result.length,2);assert.equal(result[0].quality,'Latino');assert.equal(result[0].url,base+'/prueba.webm');
 });
