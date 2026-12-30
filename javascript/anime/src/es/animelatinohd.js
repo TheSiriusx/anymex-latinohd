@@ -1,0 +1,124 @@
+const mangayomiSources = [
+  {
+    "name": "AnimeLatinoHD (catálogo)",
+    "id": 1736025641,
+    "baseUrl": "https://www.animelatinohd.com",
+    "lang": "es",
+    "typeSource": "single",
+    "iconUrl": "https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main/images/catalogo.png",
+    "dateFormat": "",
+    "dateFormatLocale": "",
+    "isNsfw": true,
+    "hasCloudflare": false,
+    "sourceCodeUrl": "https://raw.githubusercontent.com/TheSiriusx/anymex-latinohd/main/javascript/anime/src/es/animelatinohd.js",
+    "apiUrl": "",
+    "version": "0.1.0",
+    "isManga": false,
+    "itemType": 1,
+    "isFullData": false,
+    "appMinVerReq": "0.5.0",
+    "additionalParams": "",
+    "sourceCodeLanguage": 1,
+    "notes": "Metadatos públicos; episodios solo con autorización documentada. Búsqueda del directorio general.",
+    "pkgPath": "anime/src/es/animelatinohd.js"
+  }
+];
+
+// Adaptador de metadatos públicos. No extrae reproductores de AnimeLatinoHD.
+// El catálogo de reproducción solo incluye entradas revisadas por el mantenedor.
+const BASE = "https://www.animelatinohd.com";
+const AUTHORIZED = [];
+const CARD_SELECTOR = '#contenido a[href^="/anime/"]';
+const NEXT_SELECTOR = 'nav[aria-label="Paginación"] a[aria-label="Página siguiente"]';
+const SLUG = /^\/anime\/[a-z0-9-]+$/;
+
+function absolute(path) {
+  if (typeof path !== "string") return "";
+  if (path.indexOf(BASE + "/") === 0) return path;
+  if (/^\/(?!\/)/.test(path)) return BASE + path;
+  return "";
+}
+function titlePath(url) {
+  if (typeof url !== "string") return "";
+  const p = url.indexOf(BASE + "/") === 0 ? url.slice(BASE.length) : url;
+  return SLUG.test(p) ? p : "";
+}
+function validPage(page) {
+  const n = Number(page);
+  if (!Number.isInteger(n) || n < 1) throw new Error("Página inválida");
+  return n;
+}
+function textOf(el) { return el && typeof el.text === "string" ? el.text.trim() : ""; }
+function entry(path) {
+  return AUTHORIZED.find(function (x) { return x.path === path; });
+}
+function episodeKey(path, index) { return BASE + path + "#authorized-" + index; }
+
+class DefaultExtension extends MProvider {
+  constructor() {
+    super();
+    this.client = new Client();
+    this.cache = {};
+  }
+  async document(url) {
+    const response = await this.client.get(url);
+    if (!response || typeof response.body !== "string" ||
+        (response.statusCode != null && (response.statusCode < 200 || response.statusCode >= 300))) {
+      throw new Error("No se pudo consultar el catálogo público");
+    }
+    return new Document(response.body);
+  }
+  async list(path, page) {
+    const join = path.indexOf("?") === -1 ? "?" : "&";
+    const doc = await this.document(BASE + path + join + "page=" + validPage(page));
+    const cards = doc.select(CARD_SELECTOR) || [];
+    const list = [];
+    const seen = {};
+    for (const card of cards) {
+      const slug = titlePath(card.attr("href"));
+      const heading = card.selectFirst("h2") || card.selectFirst("h3");
+      const name = textOf(heading);
+      if (!slug || !name || seen[slug]) continue;
+      seen[slug] = true;
+      const img = card.selectFirst("img");
+      const cover = img ? absolute(img.attr("src")) : "";
+      const item = { name: name, link: BASE + slug, imageUrl: cover, url: cover };
+      this.cache[slug] = item;
+      list.push(item);
+    }
+    return { list: list, hasNextPage: list.length > 0 && !!doc.selectFirst(NEXT_SELECTOR) };
+  }
+  async getPopular(page) { return this.list("/latinos", page); }
+  // La página /latinos es la única sección de novedades verificada.
+  async getLatestUpdates(page) { return this.getPopular(page); }
+  async search(query, page, filters) {
+    const q = String(query || "").trim();
+    if (!q) return this.getPopular(page);
+    return this.list("/directorio?search=" + encodeURIComponent(q), page);
+  }
+  getFilterList() { return []; }
+  getSourcePreferences() { return []; }
+  async getDetail(url) {
+    const path = titlePath(url);
+    if (!path) throw new Error("Ruta de anime inválida");
+    const approved = entry(path);
+    const cached = this.cache[path];
+    const name = approved ? approved.title : cached ? cached.name : path.slice(7).replace(/-/g, " ");
+    const episodes = approved ? approved.episodes.map(function (ep, i) {
+      return { name: ep.name, url: episodeKey(path, i), scanlator: "Español latino", dateUpload: null };
+    }).reverse() : [];
+    return { name: name, title: name, description: approved ? approved.description || "" :
+      "Ficha de catálogo. No hay episodios con autorización verificada en esta extensión.",
+      imageUrl: cached ? cached.imageUrl : "", link: BASE + path, genre: [], status: 5, author: "", episodes: episodes, chapters: episodes };
+  }
+  async getVideoList(url) {
+    if (typeof url !== "string") return [];
+    const match = /^(https:\/\/www\.animelatinohd\.com\/anime\/[a-z0-9-]+)#authorized-(0|[1-9]\d*)$/.exec(url);
+    if (!match) return [];
+    const approved = entry(titlePath(match[1]));
+    const ep = approved && approved.episodes[Number(match[2])];
+    if (!ep) return [];
+    return [{ url: ep.url, originalUrl: ep.url, quality: ep.quality || "Autorizado", headers: {}, subtitles: [] }];
+  }
+  async getPageList() { return []; }
+}
